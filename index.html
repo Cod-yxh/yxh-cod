@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>基于AI的大学生学习答疑助手</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="layout">
+    <!-- 左侧导航 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">AI</div>
+        <div>
+          <div class="brand-title">学习答疑助手</div>
+          <div class="brand-sub">StudyMate · 本地知识库版</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button type="button" class="nav-item active" data-view="dashboard">学习概览</button>
+        <button type="button" class="nav-item" data-view="qa">智能答疑</button>
+        <button type="button" class="nav-item" data-view="mistakes">错题本</button>
+        <button type="button" class="nav-item" data-view="plan">学习计划</button>
+        <button type="button" class="nav-item" data-view="about">系统说明</button>
+      </nav>
+      <div class="sidebar-foot">数据仅保存在本机浏览器<br>不联网 · 可解释 · 可追溯</div>
+    </aside>
+
+    <!-- 右侧内容 -->
+    <main class="main">
+      <!-- 学习概览 -->
+      <section class="view" id="view-dashboard">
+        <header class="page-head">
+          <h1>学习概览</h1>
+          <p>今日学习状态一览，所有数据来自本地记录与知识库统计</p>
+        </header>
+        <div class="stat-grid">
+          <div class="stat-card"><span class="stat-label">本周答疑次数</span><strong id="stat-questions">0</strong><span class="stat-unit">次</span></div>
+          <div class="stat-card"><span class="stat-label">知识库条目</span><strong id="stat-kb">0</strong><span class="stat-unit">条</span></div>
+          <div class="stat-card"><span class="stat-label">待复习错题</span><strong id="stat-due">0</strong><span class="stat-unit">道</span></div>
+          <div class="stat-card"><span class="stat-label">今日计划完成率</span><strong id="stat-rate">0%</strong><span class="stat-unit">完成</span></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h2>今日复习提醒</h2>
+            <ul class="reminder-list" id="today-reminders"></ul>
+          </div>
+          <div class="card">
+            <h2>知识库学科分布</h2>
+            <div id="subject-bars"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>最近答疑</h2>
+          <ul class="recent-list" id="recent-questions"></ul>
+        </div>
+      </section>
+
+      <!-- 智能答疑 -->
+      <section class="view" id="view-qa" hidden>
+        <header class="page-head">
+          <h1>智能答疑</h1>
+          <p>输入课程知识点提问，系统基于本地知识库检索答案；低于阈值时明确提示未找到</p>
+        </header>
+        <div class="card ask-box">
+          <div class="ask-row">
+            <input type="text" id="question-input" placeholder="例如：洛必达法则什么时候能用？" autocomplete="off">
+            <select id="question-subject" aria-label="学科筛选"></select>
+            <button type="button" class="btn-primary" id="btn-ask">提问</button>
+          </div>
+          <div class="hint">匹配度是词项向量的相对相似度（阈值 0.10），不等于正确率；回答均可追溯到知识库条目。</div>
+        </div>
+        <div id="answer-area"></div>
+        <div class="card">
+          <h2>最近提问</h2>
+          <ul class="recent-list" id="qa-history"></ul>
+        </div>
+      </section>
+
+      <!-- 错题本 -->
+      <section class="view" id="view-mistakes" hidden>
+        <header class="page-head with-action">
+          <div>
+            <h1>错题本</h1>
+            <p>按遗忘曲线（1、2、4、7、15 天）自动排期复习，掌握度达 80% 后不再进入待复习</p>
+          </div>
+          <button type="button" class="btn-primary" id="btn-add-mistake">+ 记录错题</button>
+        </header>
+        <div class="card">
+          <div class="toolbar">
+            <div class="filter-group">
+              <button type="button" class="filter-btn active" data-filter="all">全部</button>
+              <button type="button" class="filter-btn" data-filter="due">今日到期</button>
+              <button type="button" class="filter-btn" data-filter="low">低掌握度</button>
+            </div>
+            <select id="mistake-subject" aria-label="按学科筛选"></select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>题目摘要</th><th>学科</th><th>知识点</th><th>错误次数</th>
+                  <th>掌握度</th><th>下次复习</th><th>操作</th><th>管理</th>
+                </tr>
+              </thead>
+              <tbody id="mistake-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 学习计划 -->
+      <section class="view" id="view-plan" hidden>
+        <header class="page-head">
+          <h1>学习计划</h1>
+          <p>每日任务打卡、近 7 天答疑量与各学科错题掌握度</p>
+        </header>
+        <div class="card">
+          <div class="section-head">
+            <h2>今日任务打卡</h2>
+            <span class="muted" id="plan-progress-text"></span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="plan-progress-fill"></div></div>
+          <div id="plan-list" class="plan-list"></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h2>近 7 天答疑量</h2>
+            <div class="chart-7d" id="chart-7d"></div>
+          </div>
+          <div class="card">
+            <h2>各学科错题掌握度</h2>
+            <div id="subject-mastery"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 系统说明 -->
+      <section class="view" id="view-about" hidden>
+        <header class="page-head">
+          <h1>系统说明</h1>
+          <p>技术边界、数据存储位置与使用须知</p>
+        </header>
+        <div class="card about">
+          <h2>技术栈与运行方式</h2>
+          <p>HTML5 + CSS3 + 原生 JavaScript（ES6），无构建工具、无后端、无外部网络请求。直接双击 <code>index.html</code> 即可在主流浏览器运行。</p>
+          <h2>核心算法</h2>
+          <p>中文按单字与二元组切分，英文按单词切分，去停用词后计算 TF-IDF 权重并归一化；以余弦相似度检索知识库，阈值 0.10 以下判定为未命中并给出三条相近条目引导。回答来自本地知识库，不生成知识库之外的内容。</p>
+          <h2>数据存储</h2>
+          <p>答疑记录、错题、学习计划与自增编号保存在浏览器 <code>localStorage</code> 的 <code>study_helper_data_v1</code> 键下；知识库为静态文件 <code>js/kb.js</code>，不写入本地存储。清除站点数据即可恢复到初始演示状态。</p>
+          <h2>使用边界</h2>
+          <p>系统面向「知识点级」课后疑问，仅覆盖高等数学、C语言、数据结构、大学英语、人工智能导论 20 条高频知识点，不提供整道大题的完整解答，也不调用联网大模型接口。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 错题录入弹窗 -->
+  <div class="modal-mask" id="mistake-modal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h2>记录错题</h2>
+        <button type="button" class="modal-close" id="btn-modal-cancel" aria-label="关闭">×</button>
+      </div>
+      <form id="mistake-form" class="modal-body" novalidate>
+        <label>题目摘要 <span class="req">*</span>
+          <input type="text" id="m-summary" placeholder="简要描述做错的题目或步骤">
+        </label>
+        <label>学科
+          <select id="m-subject">
+            <option>高等数学</option><option>C语言</option><option>数据结构</option>
+            <option>大学英语</option><option>人工智能导论</option>
+          </select>
+        </label>
+        <label>知识点
+          <input type="text" id="m-point" placeholder="例如：洛必达法则的适用条件">
+        </label>
+        <label>错误原因
+          <textarea id="m-reason" rows="3" placeholder="记录导致出错的关键原因"></textarea>
+        </label>
+        <div class="form-error" id="mistake-error" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="btn-modal-cancel-2">取消</button>
+          <button type="button" class="btn-primary" id="btn-modal-save">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="js/kb.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
